@@ -1,0 +1,31 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: togglz-postgres
+    environment:
+      POSTGRES_DB: togglz_demo
+      POSTGRES_USER: togglz
+      POSTGRES_PASSWORD: togglz
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U togglz -d togglz_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    container_name: togglz-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/togglz_demo
+      SPRING_DATASOURCE_USERNAME: togglz
+      SPRING_DATASOURCE_PASSWORD: togglz
+      # TTL of the local feature-state cache (ms) — maps to demo.cache.ttl-millis
+      DEMO_CACHE_TTLMILLIS: "10000"
+    depends_on:
+      postgres:
+        condition: service_healthy

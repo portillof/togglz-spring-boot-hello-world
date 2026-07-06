@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Feature Flags with Togglz</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1a2233; }
+  .slide {
+    width: 1280px; height: 720px;
+    page-break-after: always;
+    padding: 56px 72px;
+    display: flex; flex-direction: column;
+    background: #ffffff;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide:last-child { page-break-after: avoid; }
+  h1 { font-size: 54px; color: #0b3d61; margin-bottom: 10px; }
+  h2 { font-size: 40px; color: #0b3d61; margin-bottom: 28px; border-bottom: 4px solid #e8632c; padding-bottom: 12px; }
+  .subtitle { font-size: 26px; color: #5a6b80; margin-bottom: 40px; }
+  ul { font-size: 25px; line-height: 1.65; margin-left: 40px; }
+  li b { color: #0b3d61; }
+  .footer { position: absolute; bottom: 24px; left: 72px; right: 72px;
+            font-size: 17px; color: #8a97a8; display: flex; justify-content: space-between; }
+  .pill { display: inline-block; background: #eef4fa; border: 1px solid #b9cfe4; border-radius: 8px;
+          padding: 4px 14px; font-size: 22px; color: #0b3d61; margin-right: 10px; }
+
+  /* diagram building blocks */
+  .diagram { display: flex; align-items: center; justify-content: center; gap: 18px; flex: 1; }
+  .box { border: 3px solid #0b3d61; border-radius: 12px; padding: 18px 22px; text-align: center;
+         font-size: 22px; background: #f4f8fc; }
+  .box small { display: block; font-size: 17px; color: #5a6b80; margin-top: 6px; }
+  .box.accent { border-color: #e8632c; background: #fdf1ea; }
+  .arrow { font-size: 34px; color: #e8632c; font-weight: bold; }
+  .stack { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .note { font-size: 21px; color: #444; background: #f6f6f2; border-left: 6px solid #e8632c;
+          padding: 14px 20px; border-radius: 0 8px 8px 0; margin-top: 26px; }
+  .cols { display: flex; gap: 48px; flex: 1; margin-bottom: 48px; }
+  .col { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ============ SLIDE 1 — Why feature flags / what is togglz ============ -->
+<div class="slide">
+  <h1>Feature Flags with Togglz</h1>
+  <div class="subtitle">Hello-world POC &mdash; Spring Boot + PostgreSQL</div>
+  <div class="cols">
+    <div class="col">
+      <ul>
+        <li><b>Deploy &ne; release</b> &mdash; ship code dark, turn it on when ready</li>
+        <li><b>Kill switch</b> &mdash; disable a misbehaving feature in seconds, no rollback or redeploy</li>
+        <li><b>Progressive rollout</b> &mdash; 10% &rarr; 20% &rarr; 50% &rarr; 100% of users, sticky per user</li>
+        <li><b>Runtime control</b> &mdash; flags flipped from a web console, effective without restart</li>
+      </ul>
+      <div class="note">
+        <b>Togglz</b>: mature, actively maintained open-source library for the JVM.
+        No extra infrastructure &mdash; it rides on the database you already have.
+      </div>
+    </div>
+    <div class="col" style="flex: 0.72; display: flex; flex-direction: column; justify-content: center;">
+      <div class="box" style="font-size: 19px; text-align: left; font-family: Menlo, monospace; background: #182635; color: #d5e3f0; border-color: #182635; line-height: 1.6;">
+        <span style="color:#7fb3e0">public enum</span> Features <span style="color:#7fb3e0">implements</span> Feature {<br>
+        &nbsp;&nbsp;<span style="color:#e8a34c">@Label</span>(<span style="color:#9ece6a">"Hello World Feature"</span>)<br>
+        &nbsp;&nbsp;HELLO_WORLD;<br>
+        }<br><br>
+        <span style="color:#7fb3e0">if</span> (Features.HELLO_WORLD.isActive()) {<br>
+        &nbsp;&nbsp;<span style="color:#6a8aa5">// new behaviour</span><br>
+        }
+      </div>
+      <div style="text-align:center; margin-top: 14px; font-size: 20px; color:#5a6b80;">
+        The <b>enum method</b>: the flag catalogue is code,<br>the flag <i>state</i> is data
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Togglz POC</span><span>1 / 3</span></div>
+</div>
+
+<!-- ============ SLIDE 2 — Architecture ============ -->
+<div class="slide">
+  <h2>Architecture</h2>
+  <div class="diagram">
+    <div class="stack">
+      <div class="box"><b>Spring Boot app</b><small>GET /hello</small></div>
+      <div class="box accent"><b>Togglz console</b><small>/togglz-console &mdash; flip flags at runtime</small></div>
+    </div>
+    <div class="arrow">&#10132;</div>
+    <div class="box"><b>togglz-core</b><small>FeatureManager<br>enum Features + strategies</small></div>
+    <div class="arrow">&#10132;</div>
+    <div class="box accent"><b>Local cache</b><small>in-memory, per node<br><b>TTL 10 s</b> (configurable)</small></div>
+    <div class="arrow">&#10132;</div>
+    <div class="box"><b>JDBC repository</b><small>reuses the app datasource</small></div>
+    <div class="arrow">&#10132;</div>
+    <div class="box"><b>PostgreSQL</b><small>table <b>togglz</b>, auto-created<br>1 row per feature:<br>enabled, strategy, params</small></div>
+  </div>
+  <div class="note">
+    Reads are served from memory; the database is only hit when the TTL expires.
+    Flag data is tiny, so caching everything locally is cheap. Console writes go straight
+    to the database and invalidate the local cache.
+  </div>
+  <div class="footer"><span>Togglz POC</span><span>2 / 3</span></div>
+</div>
+
+<!-- ============ SLIDE 3 — Propagation in a cluster ============ -->
+<div class="slide">
+  <h2>How a change propagates in a cluster</h2>
+  <div class="diagram" style="gap: 40px;">
+    <div class="stack">
+      <div class="box accent"><b>Node A</b><small>flag flipped via console<br>cache invalidated &rarr; sees it <b>immediately</b></small></div>
+      <div class="box"><b>Node B</b><small>local cache, TTL 10 s</small></div>
+      <div class="box"><b>Node C</b><small>local cache, TTL 10 s</small></div>
+    </div>
+    <div class="stack" style="gap: 4px;">
+      <div class="arrow">&#10132;</div>
+      <div style="font-size:18px; color:#5a6b80;">write / re-read<br>on TTL expiry</div>
+      <div class="arrow" style="transform: scaleX(-1);">&#10132;</div>
+    </div>
+    <div class="box" style="padding: 30px 36px;"><b>PostgreSQL</b><small>single source of truth</small></div>
+    <div class="stack" style="flex: 1; align-items: stretch;">
+      <div class="box" style="text-align:left;">
+        <b>Timeline</b>
+        <small style="font-size:18px; line-height:1.55; color:#1a2233;">
+          t = 0 &nbsp;&nbsp;&mdash; console writes new state to DB<br>
+          t = 0 &nbsp;&nbsp;&mdash; Node A serves the new value<br>
+          t &le; 10 s &mdash; B and C caches expire, re-read DB<br>
+          <b>t &le; TTL &mdash; whole cluster has converged</b>
+        </small>
+      </div>
+      <div class="note" style="margin-top: 14px; font-size: 18px;">
+        <b>Eventual consistency, bounded by the TTL.</b> No coordination, no message bus —
+        a brief mixed state is harmless for flags. Need faster propagation?
+        Lower the TTL: it costs one DB read per node per TTL.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Togglz POC &mdash; demo time: OFF &rarr; ON &rarr; gradual 10&rarr;100% &rarr; cache convergence</span><span>3 / 3</span></div>
+</div>
+
+</body>
+</html>

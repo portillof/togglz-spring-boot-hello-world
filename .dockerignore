@@ -1,0 +1,7 @@
+target/
+.git/
+.idea/
+*.iml
+.mvn/wrapper/*.jar
+README.md
+presentation/

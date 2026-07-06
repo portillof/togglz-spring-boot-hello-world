@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Used by the Docker build. Routes Maven Central through repo1.maven.org:
+  some corporate proxies (Zscaler) block the repo.maven.apache.org CDN alias
+  with HTTP 403 while allowing repo1.maven.org — both serve identical content.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <mirrors>
+    <mirror>
+      <id>central-repo1</id>
+      <name>Maven Central via repo1.maven.org</name>
+      <url>https://repo1.maven.org/maven2</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
